@@ -1,0 +1,31 @@
+name: Build Android app
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: npm install
+      - run: npx cap add android
+      - name: App name and icon
+        run: |
+          sed -i 's#<string name="app_name">.*</string>#<string name="app_name">musicholic</string>#;s#<string name="title_activity_main">.*</string>#<string name="title_activity_main">musicholic</string>#' android/app/src/main/res/values/strings.xml
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          for d in android/app/src/main/res/mipmap-*; do
+            for n in ic_launcher ic_launcher_round ic_launcher_foreground; do cp res/icon.png "$d/$n.png"; done
+          done
+      - run: npx cap sync android
+      - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: musicholic-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
